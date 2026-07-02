@@ -1,10 +1,11 @@
 # CodeIgniter
 /vendor/
-/writable/cache/*
-/writable/logs/*
+# /writable/cache/*
+# /writable/logs/*
 /writable/session/*
-/writable/uploads/*
-/system/
+/writable/debugbar/*
+# /writable/uploads/*
+# /system/
 
 # Environment
 .env
