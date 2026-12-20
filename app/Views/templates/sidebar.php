@@ -91,12 +91,6 @@
                         <p style="font-weight: 500;">Laporan & Analytics</p>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="<?= base_url('/reports/pdf') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;" target="_blank">
-                        <i class="nav-icon fas fa-file-pdf" style="color: #FF6B6B;"></i>
-                        <p style="font-weight: 500;">Print Laporan PDF</p>
-                    </a>
-                </li>
                 <?php endif; ?>
 
                 <?php if (session()->get('role') === 'admin'): ?>
