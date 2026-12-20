@@ -24,6 +24,8 @@ $routes->get('/auth/logout', 'Auth::logout');
 
 // Protected routes - require login
 $routes->get('/dashboard', 'Dashboard::index');
+$routes->get('/settings', 'Settings::index', ['filter' => 'auth']);
+$routes->post('/settings', 'Settings::index', ['filter' => 'auth']);
 
 // All DELETE routes (with auth filter, using explicit parameter passing)
 $routes->match(['POST'], '/customers/delete/(:num)', 'Customers::delete/$1', ['filter' => 'auth']);

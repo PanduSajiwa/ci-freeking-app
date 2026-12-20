@@ -53,8 +53,9 @@ class ParkingSubmissions extends BaseController
             $userRole = session()->get('role');
             $submissionCode = 'FP' . date('YmdHis');
 
-            // Check monthly limit for employees (3 per month)
+            // Check monthly limit for employees (configurable via settings)
             if ($userRole === 'employee') {
+                $monthlyLimit = (new \App\Models\SettingModel())->getEmployeeMonthlyQuota();
                 $firstDay = date('Y-m-01');
                 $lastDay = date('Y-m-t');
                 $builder = $this->submissionModel->builder();
@@ -64,9 +65,9 @@ class ParkingSubmissions extends BaseController
                                  ->whereNotIn('status', ['rejected'])
                                  ->countAllResults();
 
-                if (intval($count) >= 3) {
+                if (intval($count) >= $monthlyLimit) {
                     session()->setFlashdata('post_data', $this->request->getPost());
-                    return redirect()->back()->with('error', 'Batas pengajuan bulanan tercapai (maks 3 pengajuan per bulan). Silakan coba bulan depan.');
+                    return redirect()->back()->with('error', 'Batas pengajuan bulanan tercapai (maks ' . $monthlyLimit . ' pengajuan per bulan). Silakan coba bulan depan.');
                 }
             }
 
@@ -225,7 +226,7 @@ class ParkingSubmissions extends BaseController
             'customers' => $customers,
             'vehicles' => $vehicles,
             'submissionCount' => $submissionCount,
-            'submissionLimit' => 3,
+            'submissionLimit' => (new \App\Models\SettingModel())->getEmployeeMonthlyQuota(),
             'isEmployee' => $userRole === 'employee',
             'userName' => $userName
         ];

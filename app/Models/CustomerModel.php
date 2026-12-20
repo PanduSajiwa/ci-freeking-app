@@ -13,7 +13,7 @@ class CustomerModel extends Model
     
     // Validation rules
     protected $validationRules = [
-        'nik' => 'required|min_length[16]|max_length[16]',
+        'nik' => 'permit_empty|min_length[16]|max_length[16]',
         'full_name' => 'required|min_length[3]|max_length[100]',
         'email' => 'permit_empty|valid_email'
     ];

@@ -79,3 +79,16 @@ if (!function_exists('getRoleBadge')) {
         return $badges[$role] ?? 'secondary';
     }
 }
+
+if (!function_exists('getRoleLabel')) {
+    function getRoleLabel($role)
+    {
+        $labels = [
+            'admin' => 'Departemen Parking',
+            'parking_dept' => 'Departemen Parking',
+            'operation_manager' => 'Operation Manager',
+            'employee' => 'Karyawan',
+        ];
+        return $labels[$role] ?? ucfirst(str_replace('_', ' ', (string) $role));
+    }
+}
