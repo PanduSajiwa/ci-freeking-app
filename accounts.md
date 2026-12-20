@@ -1,3 +1,4 @@
+<!-- markdownlint-disable -->
 # User Accounts Documentation
 
 ## Overview

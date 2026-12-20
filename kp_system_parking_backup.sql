@@ -18,11 +18,6 @@ SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
 SET @@SESSION.SQL_LOG_BIN= 0;
 
 --
--- GTID state at the beginning of the backup 
---
-
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '26a25f90-e9a7-11f0-8b05-099e0024b317:1-999';
-
 --
 -- Table structure for table `customers`
 --

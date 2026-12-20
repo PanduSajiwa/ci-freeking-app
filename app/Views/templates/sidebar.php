@@ -18,7 +18,7 @@
                     <?= session()->get('full_name') ?>
                 </div>
                 <small style="color: rgba(255,255,255,0.8); display: inline-block; background: rgba(255,255,255,0.15); padding: 3px 8px; border-radius: 12px;">
-                    <i class="fas fa-shield-alt"></i> <?= ucfirst(str_replace('_', ' ', session()->get('role'))) ?>
+                    <i class="fas fa-shield-alt"></i> <?= getRoleLabel(session()->get('role')) ?>
                 </small>
             </div>
         </div>
@@ -100,6 +100,15 @@
                     <a href="<?= base_url('/reports') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-chart-bar" style="color: #DDA0DD;"></i>
                         <p style="font-weight: 500;">Laporan & Analytics</p>
+                    </a>
+                </li>
+                <?php endif; ?>
+
+                <?php if (in_array(session()->get('role'), ['admin', 'parking_dept'])): ?>
+                <li class="nav-item">
+                    <a href="<?= base_url('/settings') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
+                        <i class="nav-icon fas fa-cog" style="color: #87CEEB;"></i>
+                        <p style="font-weight: 500;">Pengaturan Kuota</p>
                     </a>
                 </li>
                 <?php endif; ?>

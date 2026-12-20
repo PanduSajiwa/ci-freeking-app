@@ -53,8 +53,9 @@ class ParkingSubmissions extends BaseController
             $userRole = session()->get('role');
             $submissionCode = 'FP' . date('YmdHis');
 
-            // Check monthly limit for employees (3 per month)
+            // Check monthly limit for employees (configurable via settings)
             if ($userRole === 'employee') {
+                $monthlyLimit = (new \App\Models\SettingModel())->getEmployeeMonthlyQuota();
                 $firstDay = date('Y-m-01');
                 $lastDay = date('Y-m-t');
                 $builder = $this->submissionModel->builder();
@@ -64,15 +65,16 @@ class ParkingSubmissions extends BaseController
                                  ->whereNotIn('status', ['rejected'])
                                  ->countAllResults();
 
-                if (intval($count) >= 3) {
+                if (intval($count) >= $monthlyLimit) {
                     session()->setFlashdata('post_data', $this->request->getPost());
-                    return redirect()->back()->with('error', 'Batas pengajuan bulanan tercapai (maks 3 pengajuan per bulan). Silakan coba bulan depan.');
+                    return redirect()->back()->with('error', 'Batas pengajuan bulanan tercapai (maks ' . $monthlyLimit . ' pengajuan per bulan). Silakan coba bulan depan.');
                 }
             }
 
             if ($userRole === 'employee') {
                 // Employee: Manual entry mode
                 $employeeName = session()->get('full_name');
+                $employeeNik = trim($this->request->getPost('employee_nik') ?? '');
                 $licensePlate = trim(strtoupper($this->request->getPost('license_plate') ?? ''));
                 $vehicleBrand = trim($this->request->getPost('vehicle_brand') ?? '');
                 $vehicleModel = trim($this->request->getPost('vehicle_model') ?? '');
@@ -95,14 +97,16 @@ class ParkingSubmissions extends BaseController
                         $customerId = $existingCustomer->id;
                     } else {
                         $customerId = $this->customerModel->insert([
+                            'nik' => $employeeNik,
                             'full_name' => $employeeName,
                             'company' => session()->get('company') ?? 'Unknown',
                             'created_by' => $userId
                         ], true);
 
                         if (!$customerId) {
-                            log_message('error', "Failed to create customer for user $userId: " . $this->customerModel->errors());
-                            throw new \Exception('Gagal membuat data karyawan');
+                            $errors = $this->customerModel->errors();
+                            log_message('error', "Failed to create customer for user $userId: " . json_encode($errors));
+                            throw new \RuntimeException('Gagal membuat data karyawan: ' . implode(' ', $errors));
                         }
                     }
                     log_message('info', "Customer ID for submission: $customerId");
@@ -126,8 +130,9 @@ class ParkingSubmissions extends BaseController
                         ], true);
 
                         if (!$vehicleId) {
-                            log_message('error', "Failed to create vehicle for user $userId: " . $this->vehicleModel->errors());
-                            throw new \Exception('Gagal membuat data kendaraan');
+                            $errors = $this->vehicleModel->errors();
+                            log_message('error', "Failed to create vehicle for user $userId: " . json_encode($errors));
+                            throw new \RuntimeException('Gagal membuat data kendaraan: ' . implode(' ', $errors));
                         }
                     }
                     log_message('info', "Vehicle ID for submission: $vehicleId");
@@ -221,7 +226,7 @@ class ParkingSubmissions extends BaseController
             'customers' => $customers,
             'vehicles' => $vehicles,
             'submissionCount' => $submissionCount,
-            'submissionLimit' => 3,
+            'submissionLimit' => (new \App\Models\SettingModel())->getEmployeeMonthlyQuota(),
             'isEmployee' => $userRole === 'employee',
             'userName' => $userName
         ];

@@ -52,7 +52,7 @@
                                 <td><?= $user['email'] ?></td>
                                 <td>
                                     <span class="badge badge-<?= getRoleBadge($user['role']) ?>">
-                                        <?= strtoupper($user['role']) ?>
+                                        <?= strtoupper(getRoleLabel($user['role'])) ?>
                                     </span>
                                 </td>
                                 <td>

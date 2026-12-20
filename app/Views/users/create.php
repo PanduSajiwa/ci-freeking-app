@@ -75,7 +75,7 @@
                                     <label>Role *</label>
                                     <select name="role" class="form-control" required>
                                         <option value="">Pilih Role</option>
-                                        <option value="admin">Admin</option>
+                                        <option value="admin">Departemen Parking</option>
                                         <option value="operation_manager">Operation Manager</option>
                                         <option value="parking_dept">Parking Department</option>
                                         <option value="employee">Employee</option>
