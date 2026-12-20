@@ -15,7 +15,7 @@ class Settings extends BaseController
 
     public function index()
     {
-        if (!PermissionHelper::hasRole(['admin', 'parking_dept'])) {
+        if (!PermissionHelper::hasRole(['admin'])) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 

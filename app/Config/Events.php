@@ -24,6 +24,15 @@ use CodeIgniter\HotReloader\HotReloader;
  */
 
 Events::on('pre_system', static function (): void {
+    date_default_timezone_set('Asia/Jakarta');
+
+    // Align MySQL session timezone with the app (GMT+7).
+    try {
+        \Config\Database::connect()->query("SET time_zone = '+07:00'");
+    } catch (\Throwable $e) {
+        // DB may not be reachable during install/first boot — ignore silently.
+    }
+
     if (ENVIRONMENT !== 'testing') {
         if (ini_get('zlib.output_compression')) {
             throw FrameworkException::forEnabledZlibOutputCompression();

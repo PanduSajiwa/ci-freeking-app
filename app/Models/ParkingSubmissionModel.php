@@ -48,18 +48,14 @@ class ParkingSubmissionModel extends Model
         return $stats;
     }
     
-    public function getPendingApprovalCount($role)
+    // Must mirror ParkingSubmissions::approvalList() filters exactly,
+    // so the dashboard tile/alert and the approval list table never disagree.
+    // Role is accepted for backward compatibility but no longer narrows the set —
+    // every in-flight submission is "pending approval".
+    public function getPendingApprovalCount($role = null)
     {
-        $builder = $this->builder();
-        
-        if ($role === 'operation_manager') {
-            $builder->where('operation_manager_approval', 'pending')
-                   ->where('status', 'submitted');
-        } elseif ($role === 'parking_dept') {
-            $builder->where('operation_manager_approval', 'approved')
-                   ->where('parking_dept_approval', 'pending');
-        }
-        
-        return $builder->countAllResults();
+        return $this->builder()
+            ->whereIn('status', ['submitted', 'under_review'])
+            ->countAllResults();
     }
 }

@@ -90,8 +90,8 @@
                                         <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#rejectModal<?= $submission['id'] ?>">
                                             <i class="fas fa-times"></i> Reject
                                         </button>
-                                        <?php elseif ($submission['parking_dept_approval'] == 'pending' && session()->get('role') == 'parking_dept'): ?>
-                                        <!-- Parking dept can approve anytime -->
+                                        <?php elseif (session()->get('role') == 'admin' && $submission['operation_manager_approval'] == 'approved' && $submission['parking_dept_approval'] == 'pending'): ?>
+                                        <!-- Parking Department can act only after Operation Manager approved -->
                                         <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#approveWithQuotaModal<?= $submission['id'] ?>">
                                             <i class="fas fa-check"></i> Beri Kuota
                                         </button>

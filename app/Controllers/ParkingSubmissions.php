@@ -250,7 +250,11 @@ class ParkingSubmissions extends BaseController
             $data['operation_manager_approval'] = 'approved';
             $data['operation_manager_id'] = session()->get('user_id');
             $data['operation_manager_approval_date'] = date('Y-m-d H:i:s');
-        } elseif ($userRole === 'admin' || $userRole === 'parking_dept') {
+        } elseif ($userRole === 'admin') {
+            // Enforce sequential flow: Parking Dept can only act after Operation Manager approves
+            if (($submission['operation_manager_approval'] ?? null) !== 'approved') {
+                return redirect()->back()->with('error', 'Menunggu approval Operation Manager terlebih dahulu');
+            }
             $data['parking_dept_approval'] = 'approved';
             $data['parking_dept_id'] = session()->get('user_id');
             $data['parking_dept_approval_date'] = date('Y-m-d H:i:s');
@@ -261,10 +265,12 @@ class ParkingSubmissions extends BaseController
         $managerApproval = $data['operation_manager_approval'] ?? $submission['operation_manager_approval'];
         $parkingApproval = $data['parking_dept_approval'] ?? $submission['parking_dept_approval'];
 
-        if ($managerApproval == 'approved' && $parkingApproval == 'approved') {
+        if ($managerApproval === 'rejected' || $parkingApproval === 'rejected') {
+            // Keep rejection sticky — approvals on the other side cannot resurrect it
+            $data['status'] = 'rejected';
+        } elseif ($managerApproval === 'approved' && $parkingApproval === 'approved') {
             $data['status'] = 'approved';
         } elseif ($data) {
-            // One person approved, set status to under_review
             $data['status'] = 'under_review';
         }
 
@@ -284,6 +290,7 @@ class ParkingSubmissions extends BaseController
 
         $userRole = session()->get('role');
         $notes = $this->request->getPost('notes');
+        $submission = $this->submissionModel->find($id);
 
         $data = [];
 
@@ -292,7 +299,10 @@ class ParkingSubmissions extends BaseController
             $data['operation_manager_id'] = session()->get('user_id');
             $data['operation_manager_notes'] = $notes;
             $data['operation_manager_approval_date'] = date('Y-m-d H:i:s');
-        } elseif ($userRole === 'admin' || $userRole === 'parking_dept') {
+        } elseif ($userRole === 'admin') {
+            if (($submission['operation_manager_approval'] ?? null) !== 'approved') {
+                return redirect()->back()->with('error', 'Menunggu approval Operation Manager terlebih dahulu');
+            }
             $data['parking_dept_approval'] = 'rejected';
             $data['parking_dept_id'] = session()->get('user_id');
             $data['parking_dept_notes'] = $notes;
@@ -365,18 +375,9 @@ class ParkingSubmissions extends BaseController
                 ->join('customers', 'customers.id = parking_submissions.customer_id', 'left')
                 ->join('vehicles', 'vehicles.id = parking_submissions.vehicle_id');
         
-        if ($userRole === 'operation_manager') {
-            $builder->where('parking_submissions.operation_manager_approval', 'pending')
-                    ->where('parking_submissions.status', 'submitted');
-        } elseif ($userRole === 'admin') {
-            $builder->where('parking_submissions.operation_manager_approval', 'approved')
-                    ->where('parking_submissions.parking_dept_approval', 'pending');
-        } elseif ($userRole === 'parking_dept') {
-            // Parking dept sees all submissions awaiting approval (both manager and parking dept)
-            $builder->where('parking_submissions.status', 'submitted')
-                    ->where('parking_submissions.parking_dept_approval', 'pending')
-                    ->whereIn('parking_submissions.operation_manager_approval', ['pending', 'approved']);
-        }
+        // Any still-pending submission appears on the list regardless of which role
+        // currently owns the step. The per-row action buttons stay gated by role/stage.
+        $builder->whereIn('parking_submissions.status', ['submitted', 'under_review']);
         
         // Also include current month quota info for views
         $quotaModel = new \App\Models\ParkingQuotaModel();
@@ -444,6 +445,12 @@ class ParkingSubmissions extends BaseController
     public function approveWithQuota($id)
     {
         if (strtolower($this->request->getMethod()) === 'post') {
+            // Enforce sequential flow: Operation Manager must approve first
+            $existing = $this->submissionModel->find($id);
+            if (!$existing || ($existing['operation_manager_approval'] ?? null) !== 'approved') {
+                return redirect()->back()->with('error', 'Menunggu approval Operation Manager terlebih dahulu');
+            }
+
             // Variable-slot approval: get requested slots from POST
             $requested = intval($this->request->getPost('quota_given'));
             if ($requested <= 0) {
@@ -542,6 +549,12 @@ class ParkingSubmissions extends BaseController
         // Only Admin can terminate
         if (!PermissionHelper::isAdmin()) {
             return redirect()->back()->with('error', 'Anda tidak memiliki izin untuk menghentikan pengajuan');
+        }
+
+        // Enforce sequential flow: Operation Manager must approve first
+        $submission = $this->submissionModel->find($id);
+        if (!$submission || ($submission['operation_manager_approval'] ?? null) !== 'approved') {
+            return redirect()->back()->with('error', 'Menunggu approval Operation Manager terlebih dahulu');
         }
 
         $reason = $this->request->getPost('termination_reason');

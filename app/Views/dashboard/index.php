@@ -47,13 +47,14 @@
                 <div class="col-lg-3 col-6">
                     <div class="small-box bg-warning">
                         <div class="inner">
-                            <h3><?= $pendingSubmissions ?></h3>
+                            <h3><?= $pendingApprovals ?? $pendingSubmissions ?></h3>
                             <p>Pending Approval</p>
                         </div>
                         <div class="icon">
                             <i class="fas fa-clock"></i>
                         </div>
-                        <a href="<?= base_url('/parkingsubmissions') ?>" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                        <?php $pendingLink = in_array(session()->get('role'), ['operation_manager', 'admin']) ? '/parkingsubmissions/approval' : '/parkingsubmissions'; ?>
+                        <a href="<?= base_url($pendingLink) ?>" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                     </div>
                 </div>
                 
@@ -86,6 +87,8 @@
 
             <!-- Additional Stats Row -->
             <div class="row">
+                <!-- Total Karyawan & Kendaraan only for Manager + Admin (hidden for Karyawan per feature #1) -->
+                <?php if (in_array(session()->get('role'), ['admin', 'operation_manager'])): ?>
                 <div class="col-lg-3 col-6">
                     <div class="small-box bg-secondary">
                         <div class="inner">
@@ -98,7 +101,7 @@
                         <a href="<?= base_url('/customers') ?>" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                     </div>
                 </div>
-                
+
                 <div class="col-lg-3 col-6">
                     <div class="small-box bg-dark">
                         <div class="inner">
@@ -111,6 +114,7 @@
                         <a href="<?= base_url('/vehicles') ?>" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Employee-specific stats -->
                 <?php if (isset($mySubmissions)): ?>
@@ -155,6 +159,7 @@
                             </div>
                         </div>
                         <div class="card-body p-0">
+                            <?php $canApprove = in_array(session()->get('role'), ['admin', 'operation_manager']); ?>
                             <table class="table table-striped">
                                 <thead>
                                     <tr>
@@ -163,6 +168,7 @@
                                         <th>Kendaraan</th>
                                         <th>Tanggal</th>
                                         <th>Status</th>
+                                        <?php if ($canApprove): ?><th>Aksi</th><?php endif; ?>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -177,6 +183,38 @@
                                                 <?= ucfirst($submission['status']) ?>
                                             </span>
                                         </td>
+                                        <?php if ($canApprove): ?>
+                                        <td>
+                                            <a href="<?= base_url('/parkingsubmissions/view/' . $submission['id']) ?>" class="btn btn-sm btn-info" title="Lihat detail & berkas">
+                                                <i class="fas fa-eye"></i> Detail
+                                            </a>
+                                            <?php
+                                                $role = session()->get('role');
+                                                $mgrApproval = $submission['operation_manager_approval'] ?? 'pending';
+                                                $deptApproval = $submission['parking_dept_approval'] ?? 'pending';
+                                                $canActThisRow = false;
+                                                if ($role === 'operation_manager' && $mgrApproval === 'pending' && $submission['status'] === 'submitted') {
+                                                    $canActThisRow = true;
+                                                } elseif ($role === 'admin' && $mgrApproval === 'approved' && $deptApproval === 'pending' && in_array($submission['status'], ['submitted', 'under_review'])) {
+                                                    $canActThisRow = true;
+                                                }
+                                            ?>
+                                            <?php if ($canActThisRow): ?>
+                                                <?php if ($role === 'operation_manager'): ?>
+                                                <a href="<?= base_url('/parkingsubmissions/approve/' . $submission['id']) ?>" class="btn btn-sm btn-success" title="Setujui">
+                                                    <i class="fas fa-check"></i>
+                                                </a>
+                                                <?php else: ?>
+                                                <a href="<?= base_url('/parkingsubmissions/view/' . $submission['id']) ?>#approve-form" class="btn btn-sm btn-success" title="Setujui dengan kuota">
+                                                    <i class="fas fa-check"></i>
+                                                </a>
+                                                <?php endif; ?>
+                                                <a href="<?= base_url('/parkingsubmissions/view/' . $submission['id']) ?>#reject-form" class="btn btn-sm btn-danger" title="Tolak">
+                                                    <i class="fas fa-times"></i>
+                                                </a>
+                                            <?php endif; ?>
+                                        </td>
+                                        <?php endif; ?>
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>

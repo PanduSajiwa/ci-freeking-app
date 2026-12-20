@@ -76,8 +76,7 @@
                                     <select name="role" class="form-control" required>
                                         <option value="admin" <?= (old('role') ?: $user['role']) == 'admin' ? 'selected' : '' ?>>Departemen Parking</option>
                                         <option value="operation_manager" <?= (old('role') ?: $user['role']) == 'operation_manager' ? 'selected' : '' ?>>Operation Manager</option>
-                                        <option value="parking_dept" <?= (old('role') ?: $user['role']) == 'parking_dept' ? 'selected' : '' ?>>Parking Department</option>
-                                        <option value="employee" <?= (old('role') ?: $user['role']) == 'employee' ? 'selected' : '' ?>>Employee</option>
+                                        <option value="employee" <?= (old('role') ?: $user['role']) == 'employee' ? 'selected' : '' ?>>Karyawan</option>
                                     </select>
                                 </div>
                                 

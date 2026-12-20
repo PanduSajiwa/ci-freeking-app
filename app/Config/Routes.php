@@ -77,5 +77,6 @@ $routes->group('', ['filter' => 'auth'], function($routes) {
 
     // Reports
     $routes->get('/reports', 'Reports::index');
+    $routes->get('/reports/pdf', 'Reports::pdf');
     $routes->post('/reports/generate', 'Reports::generate');
 });

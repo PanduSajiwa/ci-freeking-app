@@ -121,37 +121,46 @@
 
                     <div class="card card-warning">
                         <div class="card-header">
-                            <h3 class="card-title">Berkas</h3>
+                            <h3 class="card-title"><i class="fas fa-folder-open"></i> Berkas</h3>
                         </div>
                         <div class="card-body">
+                            <?php
+                                $berkas = [
+                                    ['field' => 'id_card_image',        'label' => 'KTP',                'icon' => 'fa-id-card'],
+                                    ['field' => 'vehicle_image',        'label' => 'Foto Kendaraan',     'icon' => 'fa-car-side'],
+                                    ['field' => 'supporting_doc_image', 'label' => 'Dokumen Pendukung',  'icon' => 'fa-file-contract'],
+                                ];
+                                $hasAny = false;
+                                foreach ($berkas as $b) { if (!empty($submission[$b['field']])) { $hasAny = true; break; } }
+                            ?>
+                            <?php if ($hasAny): ?>
                             <div class="row">
-                                <?php if ($submission['id_card_image']): ?>
-                                <div class="col-md-4 text-center">
-                                    <p><strong>KTP</strong></p>
-                                    <a href="<?= base_url('/uploads/' . $submission['id_card_image']) ?>" target="_blank">
-                                        <img src="<?= base_url('/uploads/' . $submission['id_card_image']) ?>" class="img-fluid img-thumbnail" style="max-height: 100px;">
+                                <?php foreach ($berkas as $b):
+                                    if (empty($submission[$b['field']])) continue;
+                                    $file = $submission[$b['field']];
+                                    $url = base_url('/uploads/' . $file);
+                                    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+                                    $isImage = in_array($ext, ['jpg','jpeg','png','gif','webp']);
+                                ?>
+                                <div class="col-md-4 text-center mb-3">
+                                    <p><i class="fas <?= $b['icon'] ?>"></i> <strong><?= $b['label'] ?></strong></p>
+                                    <a href="<?= $url ?>" target="_blank">
+                                        <?php if ($isImage): ?>
+                                            <img src="<?= $url ?>" class="img-fluid img-thumbnail" style="max-height: 120px;" alt="<?= $b['label'] ?>">
+                                        <?php else: ?>
+                                            <div class="p-3 border rounded" style="background:#f8f9fa;">
+                                                <i class="fas fa-file-<?= $ext === 'pdf' ? 'pdf' : 'alt' ?> fa-3x text-<?= $ext === 'pdf' ? 'danger' : 'secondary' ?>"></i>
+                                                <div class="small mt-2"><?= strtoupper($ext ?: 'FILE') ?></div>
+                                            </div>
+                                        <?php endif; ?>
                                     </a>
+                                    <div class="mt-1"><small><a href="<?= $url ?>" target="_blank"><i class="fas fa-external-link-alt"></i> Buka</a></small></div>
                                 </div>
-                                <?php endif; ?>
-                                
-                                <?php if ($submission['vehicle_image']): ?>
-                                <div class="col-md-4 text-center">
-                                    <p><strong>Kendaraan</strong></p>
-                                    <a href="<?= base_url('/uploads/' . $submission['vehicle_image']) ?>" target="_blank">
-                                        <img src="<?= base_url('/uploads/' . $submission['vehicle_image']) ?>" class="img-fluid img-thumbnail" style="max-height: 100px;">
-                                    </a>
-                                </div>
-                                <?php endif; ?>
-                                
-                                <?php if ($submission['supporting_doc_image']): ?>
-                                <div class="col-md-4 text-center">
-                                    <p><strong>Dokumen Pendukung</strong></p>
-                                    <a href="<?= base_url('/uploads/' . $submission['supporting_doc_image']) ?>" target="_blank">
-                                        <img src="<?= base_url('/uploads/' . $submission['supporting_doc_image']) ?>" class="img-fluid img-thumbnail" style="max-height: 100px;">
-                                    </a>
-                                </div>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
                             </div>
+                            <?php else: ?>
+                                <p class="text-muted text-center my-3"><i class="fas fa-folder-minus fa-2x d-block mb-2"></i>Tidak ada berkas yang dilampirkan.</p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -164,26 +173,44 @@
                 </div>
                 <div class="card-body">
                     <div class="row">
+                        <?php
+                            $badgeFor = function ($status) {
+                                return [
+                                    'approved' => 'success',
+                                    'rejected' => 'danger',
+                                    'terminated' => 'dark',
+                                    'pending' => 'warning',
+                                ][$status] ?? 'secondary';
+                            };
+                            $hasActed = function ($status, $date) {
+                                return in_array($status, ['approved', 'rejected', 'terminated'], true) && !empty($date);
+                            };
+                            $mgrActed = $hasActed($submission['operation_manager_approval'] ?? null, $submission['operation_manager_approval_date'] ?? null);
+                            $deptActed = $hasActed($submission['parking_dept_approval'] ?? null, $submission['parking_dept_approval_date'] ?? null);
+                        ?>
                         <div class="col-md-6">
                             <h5>Operation Manager</h5>
-                            <?php if ($submission['operation_manager_approval']): ?>
+                            <?php if ($mgrActed): ?>
                             <p>
-                                Status: <span class="badge badge-<?= $submission['operation_manager_approval'] == 'approved' ? 'success' : 'danger' ?>">
+                                Status: <span class="badge badge-<?= $badgeFor($submission['operation_manager_approval']) ?>">
                                     <?= strtoupper($submission['operation_manager_approval']) ?>
                                 </span><br>
                                 Tanggal: <?= date('d/m/Y H:i', strtotime($submission['operation_manager_approval_date'])) ?><br>
                                 Catatan: <?= $submission['operation_manager_notes'] ?: '-' ?>
                             </p>
                             <?php else: ?>
-                            <p class="text-muted">Menunggu approval</p>
+                            <p>
+                                Status: <span class="badge badge-warning">PENDING</span><br>
+                                <span class="text-muted">Menunggu approval</span>
+                            </p>
                             <?php endif; ?>
                         </div>
-                        
+
                         <div class="col-md-6">
                             <h5>Parking Department</h5>
-                            <?php if ($submission['parking_dept_approval']): ?>
+                            <?php if ($deptActed): ?>
                                 <p>
-                                Status: <span class="badge badge-<?= $submission['parking_dept_approval'] == 'approved' ? 'success' : 'danger' ?>">
+                                Status: <span class="badge badge-<?= $badgeFor($submission['parking_dept_approval']) ?>">
                                     <?= strtoupper($submission['parking_dept_approval']) ?>
                                 </span><br>
                                 Kuota Diberikan: <?= !empty($submission['quota_given']) ? $submission['quota_given'] . ' slot' : 'Tidak' ?><br>
@@ -191,16 +218,109 @@
                                 Catatan: <?= $submission['parking_dept_notes'] ?: '-' ?>
                             </p>
                             <?php else: ?>
-                            <p class="text-muted">Menunggu approval</p>
+                            <p>
+                                Status: <span class="badge badge-warning">PENDING</span><br>
+                                <span class="text-muted">Menunggu approval</span>
+                            </p>
                             <?php endif; ?>
                         </div>
                     </div>
 
-                    <!-- Terminate button for admin and parking_dept -->
+                    <?php
+                        $role = session()->get('role');
+                        $mgrStatus = $submission['operation_manager_approval'] ?? null;
+                        $deptStatus = $submission['parking_dept_approval'] ?? null;
+                        $overall = $submission['status'] ?? null;
+                        $locked = in_array($overall, ['rejected', 'approved', 'terminated', 'expired'], true);
+
+                        // A side is "pending" if it is null, empty, or literally 'pending'
+                        $mgrPending = in_array($mgrStatus, [null, '', 'pending'], true);
+                        $deptPending = in_array($deptStatus, [null, '', 'pending'], true);
+
+                        $managerCanAct = $role === 'operation_manager' && $mgrPending && !$locked;
+                        $adminCanAct = $role === 'admin' && $mgrStatus === 'approved' && $deptPending && !$locked;
+                    ?>
+
+                    <?php if ($managerCanAct || $adminCanAct): ?>
+                    <div class="row mt-3" id="approve-form">
+                        <div class="col-12">
+                            <hr>
+                            <h5 class="mb-3"><i class="fas fa-gavel"></i> Tindakan Approval (<?= $managerCanAct ? 'Operation Manager' : 'Parking Department' ?>)</h5>
+
+                            <?php if ($adminCanAct): ?>
+                                <button type="button" class="btn btn-success" data-toggle="modal" data-target="#approveQuotaModal">
+                                    <i class="fas fa-check"></i> Setujui + Beri Kuota
+                                </button>
+                            <?php else: ?>
+                                <a href="<?= base_url('/parkingsubmissions/approve/' . $submission['id']) ?>" class="btn btn-success" onclick="return confirm('Setujui pengajuan ini?');">
+                                    <i class="fas fa-check"></i> Setujui
+                                </a>
+                            <?php endif; ?>
+
+                            <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#rejectModal" id="reject-form">
+                                <i class="fas fa-times"></i> Tolak Pengajuan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Reject Modal -->
+                    <div class="modal fade" id="rejectModal">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Tolak Pengajuan</h4>
+                                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                </div>
+                                <form action="<?= base_url('/parkingsubmissions/reject/' . $submission['id']) ?>" method="post">
+                                    <?= csrf_field() ?>
+                                    <div class="modal-body">
+                                        <div class="form-group">
+                                            <label>Alasan Penolakan</label>
+                                            <textarea name="notes" class="form-control" rows="4" placeholder="Jelaskan alasan penolakan..." required></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="btn btn-danger">Tolak</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if ($adminCanAct): ?>
+                    <!-- Approve with Quota Modal -->
+                    <div class="modal fade" id="approveQuotaModal">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Setujui + Beri Kuota</h4>
+                                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                </div>
+                                <form action="<?= base_url('/parkingsubmissions/approve/' . $submission['id']) ?>" method="post">
+                                    <?= csrf_field() ?>
+                                    <div class="modal-body">
+                                        <div class="form-group">
+                                            <label>Jumlah Kuota Diberikan</label>
+                                            <input type="number" name="quota_given" class="form-control" min="1" value="1" required>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="btn btn-success">Setujui</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    <?php endif; ?>
+
+                    <!-- Terminate button: admin only, and only after Operation Manager has approved -->
                     <div class="row mt-3">
                         <div class="col-12">
-                            <?php if (in_array(session()->get('role'), ['admin', 'parking_dept'])): ?>
-                                <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#terminateModal">
+                            <?php if ($role === 'admin' && $mgrStatus === 'approved' && !$locked): ?>
+                                <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#terminateModal">
                                     <i class="fas fa-ban"></i> Hentikan / Putus Pengajuan
                                 </button>
                             <?php endif; ?>

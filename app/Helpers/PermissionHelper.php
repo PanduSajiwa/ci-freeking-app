@@ -53,7 +53,7 @@ class PermissionHelper
      */
     public static function canApprove()
     {
-        return in_array(session()->get('role'), ['operation_manager', 'admin', 'parking_dept']);
+        return in_array(session()->get('role'), ['operation_manager', 'admin']);
     }
 
     /**
@@ -98,7 +98,7 @@ class PermissionHelper
      */
     public static function canViewReports()
     {
-        return in_array(session()->get('role'), ['admin', 'parking_dept']);
+        return in_array(session()->get('role'), ['admin', 'operation_manager']);
     }
 
     /**
@@ -107,7 +107,8 @@ class PermissionHelper
      */
     public static function canManageCustomers()
     {
-        return in_array(session()->get('role'), ['employee', 'admin', 'parking_dept']);
+        // Manager has read-only access; create/edit guarded separately by isAdmin()
+        return in_array(session()->get('role'), ['employee', 'admin', 'operation_manager']);
     }
 
     /**
@@ -116,7 +117,8 @@ class PermissionHelper
      */
     public static function canManageVehicles()
     {
-        return in_array(session()->get('role'), ['employee', 'admin']);
+        // Manager has read-only access; create/edit guarded separately by isAdmin()
+        return in_array(session()->get('role'), ['employee', 'admin', 'operation_manager']);
     }
 
     /**

@@ -10,13 +10,18 @@ class Dashboard extends BaseController
 {
     public function index()
     {
+        $userRole = session()->get('role');
+        $userId = session()->get('user_id');
+
+        // Karyawan has no dashboard; send them straight to their submissions.
+        if ($userRole === 'employee') {
+            return redirect()->to('/parkingsubmissions');
+        }
+
         $submissionModel = new ParkingSubmissionModel();
         $quotaModel = new ParkingQuotaModel();
         $customerModel = new CustomerModel();
         $vehicleModel = new VehicleModel();
-        
-        $userRole = session()->get('role');
-        $userId = session()->get('user_id');
         
         // Base stats
         $data = [
@@ -32,13 +37,26 @@ class Dashboard extends BaseController
         // Role-specific stats
         if ($userRole === 'operation_manager') {
             $data['pendingApprovals'] = $submissionModel->getPendingApprovalCount('operation_manager');
+            // "Disetujui" = pengajuan yang sudah disetujui manager ini (bukan status final)
+            $data['approvedSubmissions'] = $submissionModel->where('operation_manager_id', $userId)
+                                                          ->where('operation_manager_approval', 'approved')
+                                                          ->countAllResults();
         } elseif ($userRole === 'admin') {
-            $data['pendingApprovals'] = $submissionModel->getPendingApprovalCount('parking_dept');
+            $data['pendingApprovals'] = $submissionModel->getPendingApprovalCount('admin');
+            // Admin "Disetujui" = pengajuan yang final approved
+            $data['approvedSubmissions'] = $submissionModel->where('status', 'approved')->countAllResults();
         } elseif ($userRole === 'employee') {
             $data['mySubmissions'] = $submissionModel->where('submitted_by', $userId)->countAllResults();
             $data['myPendingSubmissions'] = $submissionModel->where('submitted_by', $userId)
                                                            ->where('status', 'submitted')
                                                            ->countAllResults();
+            // Employee "Disetujui" = pengajuan sendiri yang sudah approved
+            $data['approvedSubmissions'] = $submissionModel->where('submitted_by', $userId)
+                                                          ->where('status', 'approved')
+                                                          ->countAllResults();
+            // Employee only sees own submissions count
+            $data['totalSubmissions'] = $data['mySubmissions'];
+            $data['pendingSubmissions'] = $data['myPendingSubmissions'];
         }
         
         // Recent submissions

@@ -50,6 +50,14 @@ class Reports extends BaseController
         return view('reports/index', $data);
     }
     
+    public function pdf()
+    {
+        // Quick PDF: current month submissions (feature #9 — manager/admin print)
+        $startDate = $this->request->getGet('start_date') ?? date('Y-m-01');
+        $endDate   = $this->request->getGet('end_date')   ?? date('Y-m-t');
+        return $this->generateSubmissionsReport($startDate, $endDate);
+    }
+
     public function generate()
     {
         $type = $this->request->getPost('report_type');

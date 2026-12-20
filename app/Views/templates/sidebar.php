@@ -25,7 +25,7 @@
 
         <nav class="mt-2" style="display: block !important;">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false" style="padding: 0 10px; display: flex !important; flex-direction: column !important;">
-                <?php if (in_array(session()->get('role'), ['parking_dept', 'operation_manager', 'admin', 'employee'])): ?>
+                <?php if (session()->get('role') !== 'employee'): ?>
                 <li class="nav-item">
                     <a href="<?= base_url('/dashboard') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-chart-line" style="color: #FFD700;"></i>
@@ -34,7 +34,8 @@
                 </li>
                 <?php endif; ?>
 
-                <?php if (in_array(session()->get('role'), ['employee', 'parking_dept', 'operation_manager', 'admin'])): ?>
+                <!-- Pengajuan Free Parking: only karyawan can submit -->
+                <?php if (session()->get('role') === 'employee'): ?>
                 <li class="nav-item">
                     <a href="<?= base_url('/parkingsubmissions') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-clipboard-list" style="color: #87CEEB;"></i>
@@ -42,8 +43,9 @@
                     </a>
                 </li>
                 <?php endif; ?>
-                
-                <?php if (in_array(session()->get('role'), ['operation_manager', 'parking_dept'])): ?>
+
+                <!-- Approval: manager + admin (Departemen Parking) -->
+                <?php if (in_array(session()->get('role'), ['operation_manager', 'admin'])): ?>
                 <li class="nav-item">
                     <a href="<?= base_url('/parkingsubmissions/approval') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px; background: rgba(255,255,255,0.05);">
                         <i class="nav-icon fas fa-check-double" style="color: #90EE90;"></i>
@@ -51,38 +53,25 @@
                     </a>
                 </li>
                 <?php endif; ?>
-                
-                <!-- Master Data Menu -->
-                <?php if (in_array(session()->get('role'), ['employee'])): ?>
+
+                <!-- Master Data Menu for Karyawan -->
+                <?php if (session()->get('role') === 'employee'): ?>
                 <li class="nav-header" style="color: rgba(255,255,255,0.6); font-weight: 600; font-size: 11px; margin-top: 15px;">
                     <i class="fas fa-database"></i> DATA MASTER
                 </li>
-
                 <li class="nav-item">
                     <a href="<?= base_url('/vehicles') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-car" style="color: #FFB6C1;"></i>
                         <p style="font-weight: 500;">Data Kendaraan</p>
                     </a>
                 </li>
-
                 <?php endif; ?>
 
-                <!-- Parking Dept Data Menu -->
-                <?php if (in_array(session()->get('role'), ['parking_dept'])): ?>
+                <!-- Admin (Departemen Parking) Data Menu -->
+                <?php if (session()->get('role') === 'admin'): ?>
                 <li class="nav-header" style="color: rgba(255,255,255,0.6); font-weight: 600; font-size: 11px; margin-top: 15px;">
                     <i class="fas fa-database"></i> DATA MASTER
                 </li>
-
-                <li class="nav-item">
-                    <a href="<?= base_url('/customers') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
-                        <i class="nav-icon fas fa-user-plus" style="color: #FFB6C1;"></i>
-                        <p style="font-weight: 500;">Register Karyawan</p>
-                    </a>
-                </li>
-
-                <?php endif; ?>
-
-                 <?php if (session()->get('role') === 'admin'): ?>
                 <li class="nav-item">
                     <a href="<?= base_url('/users') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-users-cog" style="color: #FF6347;"></i>
@@ -91,8 +80,8 @@
                 </li>
                 <?php endif; ?>
 
-                <!-- Laporan visible only to admin and parking_dept -->
-                <?php if (in_array(session()->get('role'), ['admin', 'parking_dept'])): ?>
+                <!-- Laporan: admin + manager (manager gets report PDF per feature #9) -->
+                <?php if (in_array(session()->get('role'), ['admin', 'operation_manager'])): ?>
                 <li class="nav-header" style="color: rgba(255,255,255,0.6); font-weight: 600; font-size: 11px; margin-top: 15px;">
                     <i class="fas fa-chart-line"></i> LAPORAN
                 </li>
@@ -102,9 +91,15 @@
                         <p style="font-weight: 500;">Laporan & Analytics</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="<?= base_url('/reports/pdf') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;" target="_blank">
+                        <i class="nav-icon fas fa-file-pdf" style="color: #FF6B6B;"></i>
+                        <p style="font-weight: 500;">Print Laporan PDF</p>
+                    </a>
+                </li>
                 <?php endif; ?>
 
-                <?php if (in_array(session()->get('role'), ['admin', 'parking_dept'])): ?>
+                <?php if (session()->get('role') === 'admin'): ?>
                 <li class="nav-item">
                     <a href="<?= base_url('/settings') ?>" class="nav-link" style="border-radius: 6px; margin-bottom: 8px;">
                         <i class="nav-icon fas fa-cog" style="color: #87CEEB;"></i>

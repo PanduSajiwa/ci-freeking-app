@@ -32,7 +32,7 @@ class UserModel extends Model
         'password' => 'required|min_length[6]',
         'full_name' => 'required|min_length[3]|max_length[100]',
         'email' => 'permit_empty|valid_email',
-        'role' => 'required|in_list[admin,employee,operation_manager,parking_dept]'
+        'role' => 'required|in_list[admin,employee,operation_manager]'
     ];
     
     public function verifyPassword($password, $hashedPassword)
@@ -55,9 +55,26 @@ class UserModel extends Model
     // Check if user can be safely deleted
     public function canDelete($userId)
     {
-        $submissionModel = new \App\Models\ParkingSubmissionModel();
-        $hasSubmissions = $submissionModel->where('submitted_by', $userId)->countAllResults() > 0;
-        
-        return !$hasSubmissions;
+        $db = \Config\Database::connect();
+
+        $submissions = $db->table('parking_submissions')
+            ->groupStart()
+                ->where('submitted_by', $userId)
+                ->orWhere('operation_manager_id', $userId)
+                ->orWhere('parking_dept_id', $userId)
+            ->groupEnd()
+            ->countAllResults();
+        if ($submissions > 0) {
+            return false;
+        }
+
+        $quotas = $db->table('parking_quota_management')
+            ->where('created_by', $userId)
+            ->countAllResults();
+        if ($quotas > 0) {
+            return false;
+        }
+
+        return true;
     }
 }
