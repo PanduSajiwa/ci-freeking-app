@@ -53,6 +53,12 @@
                                     </div>
 
                                     <div class="form-group">
+                                        <label>NIK Karyawan</label>
+                                        <input type="text" name="employee_nik" class="form-control" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" value="<?= htmlspecialchars(session()->getFlashdata('post_data')['employee_nik'] ?? '') ?>" required>
+                                        <small class="text-muted">Masukkan NIK 16 digit.</small>
+                                    </div>
+
+                                    <div class="form-group">
                                         <label>Plat Nomor Kendaraan</label>
                                         <input type="text" name="license_plate" class="form-control" placeholder="Contoh: B 1234 ABC" value="<?= htmlspecialchars(session()->getFlashdata('post_data')['license_plate'] ?? '') ?>" required>
                                         <small class="text-muted">Masukkan plat nomor kendaraan.</small>

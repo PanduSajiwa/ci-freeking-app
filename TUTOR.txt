@@ -1,0 +1,16 @@
+RUNNING APP FREEKING 
+& "C:\xampp\php\php.exe" spark serve --host 127.0.0.1 --port 8080
+
+USER
+Employee:
+pandukaryawan / password
+pandukaryawan1 / password
+
+Operation Managers:
+pandumanager / password
+pandu_mgr / password
+pandu_mngr / password
+
+Deparment: 
+Username: admin_system
+Password: admin123

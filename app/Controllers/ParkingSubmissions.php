@@ -73,6 +73,7 @@ class ParkingSubmissions extends BaseController
             if ($userRole === 'employee') {
                 // Employee: Manual entry mode
                 $employeeName = session()->get('full_name');
+                $employeeNik = trim($this->request->getPost('employee_nik') ?? '');
                 $licensePlate = trim(strtoupper($this->request->getPost('license_plate') ?? ''));
                 $vehicleBrand = trim($this->request->getPost('vehicle_brand') ?? '');
                 $vehicleModel = trim($this->request->getPost('vehicle_model') ?? '');
@@ -95,14 +96,16 @@ class ParkingSubmissions extends BaseController
                         $customerId = $existingCustomer->id;
                     } else {
                         $customerId = $this->customerModel->insert([
+                            'nik' => $employeeNik,
                             'full_name' => $employeeName,
                             'company' => session()->get('company') ?? 'Unknown',
                             'created_by' => $userId
                         ], true);
 
                         if (!$customerId) {
-                            log_message('error', "Failed to create customer for user $userId: " . $this->customerModel->errors());
-                            throw new \Exception('Gagal membuat data karyawan');
+                            $errors = $this->customerModel->errors();
+                            log_message('error', "Failed to create customer for user $userId: " . json_encode($errors));
+                            throw new \RuntimeException('Gagal membuat data karyawan: ' . implode(' ', $errors));
                         }
                     }
                     log_message('info', "Customer ID for submission: $customerId");
@@ -126,8 +129,9 @@ class ParkingSubmissions extends BaseController
                         ], true);
 
                         if (!$vehicleId) {
-                            log_message('error', "Failed to create vehicle for user $userId: " . $this->vehicleModel->errors());
-                            throw new \Exception('Gagal membuat data kendaraan');
+                            $errors = $this->vehicleModel->errors();
+                            log_message('error', "Failed to create vehicle for user $userId: " . json_encode($errors));
+                            throw new \RuntimeException('Gagal membuat data kendaraan: ' . implode(' ', $errors));
                         }
                     }
                     log_message('info', "Vehicle ID for submission: $vehicleId");
